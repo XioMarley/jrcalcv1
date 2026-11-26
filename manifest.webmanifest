@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "JR Calc — JoyRide Fare Calculator",
+  "short_name": "JR Calc",
+  "description": "JoyRide Fare Calculator",
+  "lang": "tl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F6FA",
+  "theme_color": "#0B1E46",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

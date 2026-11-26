@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1E46" />
+  <title>JR Calc — JoyRide Fare Calculator</title>
+  <style>
+    /* =========================================================
+       1. DESIGN TOKENS & RESET (SELF-CONTAINED, OFFLINE-SAFE)
+       ========================================================= */
+    :root {
+      --bg-outer: #E8EEF5;
+      --bg-surface: #F3F6FA;
+      --bg-card: #FFFFFF;
+      --bg-input: #F8FAFC;
+      --navy-dark: #0B1E46;
+      --navy-mid: #132E66;
+      --royal-blue: #1D4ED8;
+      --royal-blue-soft: #EFF6FF;
+      --gold-amber: #F59E0B;
+      --gold-soft: #FFFBEB;
+      --gold-border: #FDE68A;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --danger-red: #DC2626;
+      --danger-soft: #FEF2F2;
+      --success-green: #059669;
+      --border-light: #E2E8F0;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 2px 8px rgba(11, 30, 70, 0.05);
+      --shadow-hero: 0 8px 20px rgba(11, 30, 70, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      line-height: 1.4;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Hide native number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* =========================================================
+       2. APP SHELL & TOP HEADER
+       ========================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 84px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-mid) 100%);
+      color: #FFFFFF;
+      padding: 18px 18px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 3px solid var(--gold-amber);
+      box-shadow: 0 4px 12px rgba(11, 30, 70, 0.16);
+    }
+
+    .header-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      line-height: 1.2;
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      font-weight: 600;
+      color: #FCD34D;
+      margin-top: 3px;
+    }
+
+    /* =========================================================
+       3. MAIN VIEW CONTAINERS & CARDS
+       ========================================================= */
+    .view-container {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--navy-dark);
+    }
+
+    /* =========================================================
+       4. PANEL 1 & 2: DISTANCE INPUT & COMMISSION TIER
+       ========================================================= */
+    .btn-clear {
+      background-color: var(--bg-surface);
+      color: var(--royal-blue);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .btn-clear:active {
+      transform: scale(0.96);
+      background-color: var(--royal-blue-soft);
+    }
+
+    .distance-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .distance-input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 2px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 62px 12px 16px;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      outline: none;
+    }
+
+    .distance-input:focus {
+      border-color: var(--royal-blue);
+      background-color: #FFFFFF;
+    }
+
+    .distance-input::placeholder {
+      color: #CBD5E1;
+    }
+
+    .km-badge {
+      position: absolute;
+      right: 12px;
+      background-color: var(--gold-soft);
+      color: var(--navy-dark);
+      border: 1px solid var(--gold-border);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      pointer-events: none;
+    }
+
+    .select-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .tier-select {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: var(--bg-input);
+      border: 2px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 42px 12px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .tier-select:focus {
+      border-color: var(--royal-blue);
+      background-color: #FFFFFF;
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 14px;
+      pointer-events: none;
+      color: var(--royal-blue);
+      display: flex;
+      align-items: center;
+    }
+
+    /* =========================================================
+       5. PANEL 3: DRIVER EARNINGS RECEIPT & FORMULA BREAKDOWN
+       ========================================================= */
+    .receipt-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .receipt-top-bar {
+      background-color: #F8FAFC;
+      border-bottom: 1px solid var(--border-light);
+      padding: 12px 16px;
+    }
+
+    .receipt-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .collect-banner {
+      background-color: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .collect-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #92400E;
+    }
+
+    .collect-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      margin-top: 2px;
+    }
+
+    .receipt-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .receipt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .receipt-row-label {
+      color: #475569;
+      font-weight: 500;
+    }
+
+    .receipt-row-val {
+      font-weight: 700;
+      color: var(--navy-dark);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .val-deduct {
+      color: var(--danger-red);
+    }
+
+    .receipt-divider {
+      border-top: 1px dashed #CBD5E1;
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .net-app-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      display: block;
+    }
+
+    .net-app-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .net-app-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--royal-blue);
+      white-space: nowrap;
+    }
+
+    .formula-toggle-btn {
+      width: 100%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy-dark);
+      cursor: pointer;
+    }
+
+    .chevron-icon {
+      transition: transform 0.2s ease;
+      color: var(--royal-blue);
+    }
+
+    .chevron-icon.open {
+      transform: rotate(180deg);
+    }
+
+    .formula-panel {
+      margin-top: 8px;
+      background-color: #F8FAFC;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 12px;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .formula-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .formula-total-line {
+      border-top: 1px solid var(--border-light);
+      padding-top: 6px;
+      margin-top: 2px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      color: var(--navy-dark);
+    }
+
+    /* =========================================================
+       6. PANEL 4: TIP & AUTO-GAS ESTIMATOR
+       ========================================================= */
+    .auto-gas-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .auto-gas-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .auto-gas-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      display: block;
+    }
+
+    .auto-gas-rate {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .auto-gas-rate strong {
+      color: var(--royal-blue);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CBD5E1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--royal-blue);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .auto-gas-inputs {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .mini-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .mini-input {
+      width: 100%;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy-dark);
+      outline: none;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .auto-tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--royal-blue);
+    }
+
+    .prefix-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-prefix {
+      position: absolute;
+      left: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    .prefix-plus {
+      color: var(--success-green);
+    }
+
+    .prefix-minus {
+      color: var(--danger-red);
+    }
+
+    .prefixed-input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 10px 10px 30px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      outline: none;
+    }
+
+    /* =========================================================
+       7. PANEL 5 & 6: TAKE-HOME PROFIT HERO & FARE MATRIX GUIDE
+       ========================================================= */
+    .profit-hero-card {
+      background: linear-gradient(145deg, var(--navy-dark) 0%, #15357A 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      box-shadow: var(--shadow-hero);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .profit-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .profit-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #FCD34D;
+      display: block;
+    }
+
+    .profit-formula-sub {
+      font-size: 11px;
+      color: #CBD5E1;
+      display: block;
+      margin-top: 3px;
+    }
+
+    .profit-amount-col {
+      text-align: right;
+    }
+
+    .profit-big-val {
+      font-size: 28px;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.1;
+    }
+
+    .profit-per-km {
+      font-size: 12px;
+      font-weight: 700;
+      color: #93C5FD;
+      margin-top: 4px;
+    }
+
+    .btn-save-trip {
+      width: 100%;
+      background-color: var(--gold-amber);
+      color: var(--navy-dark);
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .btn-save-trip:active {
+      transform: scale(0.98);
+      background-color: #D97706;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .matrix-tile {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .matrix-range {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .matrix-rate {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy-dark);
+    }
+
+    .matrix-note {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--royal-blue);
+    }
+
+    /* =========================================================
+       8. VIEW 2: BIYAHE TODAY SUMMARY & TRIP LIST
+       ========================================================= */
+    .summary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .today-date {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-clear-trips {
+      background-color: var(--danger-soft);
+      color: var(--danger-red);
+      border: 1px solid #FECACA;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      cursor: pointer;
+    }
+
+    .stat-tile {
+      border-radius: var(--radius-md);
+      padding: 12px;
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-surface);
+    }
+
+    .stat-tile-primary {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-mid) 100%);
+      border-color: var(--navy-dark);
+      color: #FFFFFF;
+    }
+
+    .stat-tile-tip {
+      background-color: var(--gold-soft);
+      border-color: var(--gold-border);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .stat-tile-primary .stat-label {
+      color: #93C5FD;
+    }
+
+    .stat-tile-tip .stat-label {
+      color: #92400E;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      display: block;
+      margin-top: 4px;
+    }
+
+    .stat-tile-primary .stat-value {
+      color: #FFFFFF;
+    }
+
+    .stat-value-gas {
+      color: var(--danger-red);
+    }
+
+    .confirm-banner {
+      background-color: #FFFFFF;
+      border: 2px solid var(--royal-blue);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .confirm-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy-dark);
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-confirm-no {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .btn-confirm-yes {
+      background-color: var(--danger-red);
+      border: none;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .trip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .trip-item {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .trip-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .trip-num-badge {
+      background-color: var(--navy-dark);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .trip-km {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy-dark);
+    }
+
+    .trip-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .trip-meta-sub {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+
+    .trip-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .trip-profit-box {
+      text-align: right;
+    }
+
+    .trip-profit-lbl {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .trip-profit-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--royal-blue);
+    }
+
+    .btn-delete-trip {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-light);
+      color: #94A3B8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-delete-trip:hover {
+      color: var(--danger-red);
+      border-color: #FECACA;
+      background-color: var(--danger-soft);
+    }
+
+    .empty-state {
+      background-color: var(--bg-surface);
+      border: 1px dashed #CBD5E1;
+      border-radius: var(--radius-md);
+      padding: 24px 16px;
+      text-align: center;
+    }
+
+    .empty-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy-dark);
+    }
+
+    .empty-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* =========================================================
+       9. VIEW 3: HISTORY (PER DAY GRAPH & MONTHLY TOTAL EARNINGS)
+       ========================================================= */
+    .month-switcher {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .btn-month {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      color: var(--navy-dark);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .month-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      text-align: center;
+    }
+
+    .monthly-hero {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--royal-blue) 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .monthly-hero-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #FCD34D;
+    }
+
+    .monthly-hero-val {
+      font-size: 26px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .monthly-hero-sub {
+      font-size: 11px;
+      color: #DBEAFE;
+      margin-top: 2px;
+    }
+
+    .chart-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      min-height: 150px;
+      padding: 16px 4px 6px;
+      min-width: max-content;
+    }
+
+    .bar-col {
+      width: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 105px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: 7px 7px 4px 4px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background: linear-gradient(180deg, var(--gold-amber) 0%, var(--royal-blue) 100%);
+      min-height: 0;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .bar-col.selected .bar-track {
+      border-color: var(--navy-dark);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.25);
+    }
+
+    .bar-day-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .bar-col.has-data .bar-day-lbl {
+      color: var(--navy-dark);
+    }
+
+    .selected-day-box {
+      margin-top: 10px;
+      background-color: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--navy-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .day-row-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .day-row-item {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .day-row-item.selected-row {
+      border-color: var(--royal-blue);
+      background-color: var(--royal-blue-soft);
+    }
+
+    .day-row-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--navy-dark);
+    }
+
+    .day-row-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .day-row-profit {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--royal-blue);
+      white-space: nowrap;
+    }
+
+    /* =========================================================
+       10. BOTTOM NAVIGATION BAR (3 TABS) & TOAST
+       ========================================================= */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--border-light);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      padding: 8px 6px;
+      z-index: 30;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 4px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn.active {
+      color: var(--navy-dark);
+      font-weight: 800;
+    }
+
+    .nav-btn.active svg {
+      color: var(--royal-blue);
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 0;
+      right: calc(50% - 22px);
+      background-color: var(--royal-blue);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.3;
+    }
+
+    .toast {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: var(--navy-dark);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(11, 30, 70, 0.25);
+      z-index: 50;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .toast-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--gold-amber);
+    }
+
+    /* Exit Confirmation Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(11, 30, 70, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px 18px;
+      box-shadow: 0 16px 36px rgba(11, 30, 70, 0.28);
+      text-align: center;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy-dark);
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-modal-stay {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      color: var(--navy-dark);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .btn-modal-exit {
+      background-color: var(--danger-red);
+      border: none;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+  </style>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <h1 class="header-title">JR Calc</h1>
+      <p class="header-subtitle">by XioMarley</p>
+    </header>
+
+    <!-- Toast Banner -->
+    <div id="toastBanner" class="toast hidden" role="status" aria-live="polite">
+      <span class="toast-dot"></span>
+      <span id="toastText">Na-save sa Biyahe Today!</span>
+    </div>
+
+    <!-- Exit Confirmation Dialog on Phone Back Button -->
+    <div id="exitConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exitModalTitle">
+      <div class="modal-card">
+        <div id="exitModalTitle" class="modal-title">Lalabas ka na ba sa JR Calc?</div>
+        <p class="modal-desc">Sigurado ka bang gusto mong mag-exit sa app?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-modal-stay" id="exitStayBtn">Hindi</button>
+          <button type="button" class="btn-modal-exit" id="exitConfirmBtn">Oo, Exit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         VIEW 1: CALCULATOR
+         ========================================================= -->
+    <main id="calcView" class="view-container">
+      <!-- 1. Distance Input -->
+      <section class="card">
+        <div class="card-header-row">
+          <label for="distanceInput" class="section-label">1. Distansya ng Biyahe (KM)</label>
+          <button type="button" class="btn-clear" id="clearBtn">Clear</button>
+        </div>
+        <div class="distance-input-wrap">
+          <input
+            type="number"
+            id="distanceInput"
+            class="distance-input"
+            inputmode="decimal"
+            step="0.1"
+            min="0"
+            placeholder="0.0"
+            value=""
+          />
+          <span class="km-badge">KM</span>
+        </div>
+      </section>
+
+      <!-- Commission Tier Selector -->
+      <section class="card">
+        <div class="card-header-row">
+          <label for="commissionSelect" class="section-label">Commission Tier</label>
+        </div>
+        <div class="select-wrap">
+          <select id="commissionSelect" class="tier-select">
+            <option value="0.20" data-name="Kasundo" selected>20% - Kasundo</option>
+            <option value="0.18" data-name="Master">18% - Master</option>
+            <option value="0.16" data-name="Legend">16% - Legend</option>
+            <option value="0.15" data-name="Tagapagmana">15% - Tagapagmana</option>
+          </select>
+          <span class="select-chevron">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </span>
+        </div>
+      </section>
+
+      <!-- Driver Earnings Receipt -->
+      <section class="card receipt-card">
+        <div class="receipt-top-bar">
+          <span class="section-label">Driver Earnings Receipt</span>
+        </div>
+        <div class="receipt-body">
+          <div class="collect-banner">
+            <div class="collect-label">Cash / eCash to Collect</div>
+            <div id="collectAmountDisplay" class="collect-value">PHP 0.00</div>
+          </div>
+
+          <div class="receipt-rows">
+            <div class="receipt-row">
+              <span class="receipt-row-label">Gross Fare (Rounded)</span>
+              <span id="grossFareDisplay" class="receipt-row-val">PHP 0.00</span>
+            </div>
+            <div class="receipt-row">
+              <span id="commissionLabelDisplay" class="receipt-row-label">Commission (20% Kasundo)</span>
+              <span id="commissionValueDisplay" class="receipt-row-val val-deduct">- PHP 0.00</span>
+            </div>
+            <div class="receipt-divider">
+              <div>
+                <span class="net-app-title">Net App Earnings</span>
+                <span class="net-app-sub">bago ibawas ang gas</span>
+              </div>
+              <span id="netAppEarningsDisplay" class="net-app-val">PHP 0.00</span>
+            </div>
+          </div>
+
+          <!-- Collapsible Formula Breakdown -->
+          <div>
+            <button type="button" id="formulaToggleBtn" class="formula-toggle-btn" aria-expanded="false">
+              <span>Formula Breakdown</span>
+              <svg id="formulaChevron" class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="formulaContent" class="formula-panel hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Tip & Auto-Gas Estimator -->
+      <section class="card">
+        <div class="card-header-row">
+          <span class="section-label">2. Tip &amp; Gastos sa Gas (Optional)</span>
+        </div>
+
+        <div class="auto-gas-box">
+          <div class="auto-gas-top">
+            <div>
+              <span class="auto-gas-title">Auto-Gas Estimator</span>
+              <span class="auto-gas-rate">Estimated cost: <strong id="gasPerKmLabel">₱1.47 / km</strong></span>
+            </div>
+            <label class="switch" aria-label="Toggle Auto-Gas Estimator">
+              <input type="checkbox" id="autoGasCheckbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div id="autoGasFields" class="grid-2 auto-gas-inputs">
+            <div>
+              <label for="gasPriceInput" class="mini-label">Presyo ng Gas (₱/L)</label>
+              <input type="number" id="gasPriceInput" class="mini-input" inputmode="decimal" step="0.1" min="0" value="66" />
+            </div>
+            <div>
+              <label for="kmPerLiterInput" class="mini-label">Konsumo (km/L)</label>
+              <input type="number" id="kmPerLiterInput" class="mini-input" inputmode="decimal" step="0.5" min="1" value="45" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="tipInput" class="field-label">Customer Tip (₱)</label>
+            <div class="prefix-input-wrap">
+              <span class="input-prefix prefix-plus">+₱</span>
+              <input type="number" id="tipInput" class="prefixed-input" inputmode="decimal" step="1" min="0" placeholder="0" />
+            </div>
+          </div>
+
+          <div>
+            <label for="gasCostInput" class="field-label">
+              Gastos sa Gas (₱) <span id="gasAutoTag" class="auto-tag">(Auto)</span>
+            </label>
+            <div class="prefix-input-wrap">
+              <span class="input-prefix prefix-minus">-₱</span>
+              <input type="number" id="gasCostInput" class="prefixed-input" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pinaka Profit (Take-Home) Hero Card -->
+      <section class="profit-hero-card">
+        <div class="profit-top-row">
+          <div>
+            <span class="profit-kicker">Pinaka Profit (Take-Home)</span>
+            <span class="profit-formula-sub">Net App Earnings + Tip - Gas</span>
+          </div>
+          <div class="profit-amount-col">
+            <div id="takeHomeDisplay" class="profit-big-val">₱0.00</div>
+            <div id="netPerKmDisplay" class="profit-per-km">Ilagay ang distansya</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-save-trip" id="saveTripBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span>I-save sa Biyahe Today</span>
+        </button>
+      </section>
+
+      <!-- JoyRide MC Taxi Fare Matrix Guide -->
+      <section class="card">
+        <div class="card-header-row">
+          <span class="section-label">JoyRide MC Taxi Fare Matrix Guide</span>
+        </div>
+        <div class="matrix-grid">
+          <div class="matrix-tile">
+            <span class="matrix-range">0 - 2.0 KM</span>
+            <span class="matrix-rate">₱50.00</span>
+            <span class="matrix-note">Base Fare</span>
+          </div>
+          <div class="matrix-tile">
+            <span class="matrix-range">2.1 - 8.0 KM</span>
+            <span class="matrix-rate">₱9.00/km</span>
+            <span class="matrix-note">Max ₱104 @ 8km</span>
+          </div>
+          <div class="matrix-tile">
+            <span class="matrix-range">ABOVE 8.0 KM</span>
+            <span class="matrix-rate">₱15.00/km</span>
+            <span class="matrix-note">+Comm</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         VIEW 2: BIYAHE TODAY
+         ========================================================= -->
+    <main id="logView" class="view-container hidden">
+      <section class="card">
+        <div class="summary-header">
+          <div>
+            <span class="section-label">Biyahe Today Summary</span>
+            <div id="todayDateLabel" class="today-date"></div>
+          </div>
+          <button type="button" class="btn-clear-trips" id="clearAllBtn">Clear All</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="stat-tile stat-tile-primary">
+            <span class="stat-label">Total Take-Home Profit</span>
+            <span id="sumTakeHome" class="stat-value">₱0.00</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Total Distance Natakbo</span>
+            <span id="sumDistance" class="stat-value">0.0 km</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Total Gas Used</span>
+            <span id="sumGas" class="stat-value stat-value-gas">₱0.00</span>
+          </div>
+          <div class="stat-tile stat-tile-tip">
+            <span class="stat-label">Total Tips</span>
+            <span id="sumTips" class="stat-value">₱0.00</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inline Clear Confirmation -->
+      <div id="clearConfirmBox" class="confirm-banner hidden">
+        <span class="confirm-text">Burahin lahat ng naka-save na biyahe?</span>
+        <div class="confirm-actions">
+          <button type="button" class="btn-confirm-no" id="cancelClearBtn">Hindi</button>
+          <button type="button" class="btn-confirm-yes" id="confirmClearBtn">Oo, Burahin</button>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-header-row">
+          <span class="section-label">Saved Trips</span>
+          <span id="tripCountText" class="today-date">0 trips</span>
+        </div>
+        <div id="savedTripsList" class="trip-list"></div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         VIEW 3: HISTORY (PER DAY GRAPH & MONTHLY TOTAL EARNINGS)
+         ========================================================= -->
+    <main id="historyView" class="view-container hidden">
+      <section class="card">
+        <div class="month-switcher">
+          <button type="button" class="btn-month" id="prevMonthBtn">&lt; Prev</button>
+          <div id="historyMonthLabel" class="month-title"></div>
+          <button type="button" class="btn-month" id="nextMonthBtn">Next &gt;</button>
+        </div>
+
+        <div class="monthly-hero">
+          <div class="monthly-hero-lbl">Monthly Total Earnings</div>
+          <div id="monthlyTotalProfit" class="monthly-hero-val">₱0.00</div>
+          <div id="monthlyMetaSummary" class="monthly-hero-sub">0 trips • 0.0 km</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="stat-tile">
+            <span class="stat-label">Monthly Gas</span>
+            <span id="monthlyTotalGas" class="stat-value stat-value-gas">₱0.00</span>
+          </div>
+          <div class="stat-tile stat-tile-tip">
+            <span class="stat-label">Monthly Tips</span>
+            <span id="monthlyTotalTips" class="stat-value">₱0.00</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header-row">
+          <span class="section-label">Daily Earnings Graph (Per Day)</span>
+          <span class="today-date">Tap a day bar</span>
+        </div>
+
+        <div class="chart-scroll">
+          <div id="dailyBarChart" class="bar-chart"></div>
+        </div>
+
+        <div id="selectedDayDetail" class="selected-day-box">
+          <span>Pumili ng araw sa graph para makita ang detalye.</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header-row">
+          <span class="section-label">Per-Day Breakdown</span>
+          <span id="activeDaysCount" class="today-date">0 active days</span>
+        </div>
+        <div id="dailyBreakdownList" class="day-row-list"></div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         FIXED BOTTOM NAVIGATION BAR (3 TABS)
+         ========================================================= -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button type="button" id="navCalcBtn" class="nav-btn active">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+          <line x1="8" y1="6" x2="16" y2="6"></line>
+          <line x1="16" y1="14" x2="16" y2="18"></line>
+          <path d="M16 10h.01"></path>
+          <path d="M12 10h.01"></path>
+          <path d="M8 10h.01"></path>
+        </svg>
+        <span>Calculator</span>
+      </button>
+
+      <button type="button" id="navLogBtn" class="nav-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span id="navTripBadge" class="nav-badge hidden">0</span>
+        <span>Biyahe Today</span>
+      </button>
+
+      <button type="button" id="navHistoryBtn" class="nav-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. CONSTANTS & SAFE STORAGE WRAPPER (SANDBOX-SAFE)
+    // =========================================================
+    const FARE_MATRIX = {
+      BASE_KM: 2.0,
+      BASE_FARE: 50.0,
+      TIER1_MAX_KM: 8.0,
+      TIER1_RATE: 9.0,
+      TIER2_RATE: 15.0
+    };
+
+    const STORAGE_KEYS = {
+      TRIPS: 'joyridecalc_trips_v3',
+      GAS_SETTINGS: 'joyridecalc_gas_v3'
+    };
+
+    const memoryStore = {};
+    let currentResult = null;
+    let selectedHistoryYear = new Date().getFullYear();
+    let selectedHistoryMonth = new Date().getMonth();
+    let selectedDayKey = null;
+    let isExitConfirmed = false;
+
+    function readStorage(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+      }
+    }
+
+    function writeStorage(key, val) {
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (e) {
+        memoryStore[key] = val;
+      }
+    }
+
+    // =========================================================
+    // 2. DATE & CURRENCY FORMATTING HELPERS
+    // =========================================================
+    function getLocalDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatPHP(amount) {
+      const val = Number(amount) || 0;
+      return `PHP ${val.toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })}`;
+    }
+
+    function formatPeso(amount) {
+      const val = Number(amount) || 0;
+      return `₱${val.toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })}`;
+    }
+
+    function getSelectedTier() {
+      const selectEl = document.getElementById('commissionSelect');
+      const option = selectEl.options[selectEl.selectedIndex];
+      return {
+        rate: parseFloat(selectEl.value) || 0.20,
+        name: option ? option.getAttribute('data-name') || 'Kasundo' : 'Kasundo'
+      };
+    }
+
+    // =========================================================
+    // 3. FARE & EARNINGS CALCULATION ENGINE
+    // =========================================================
+    function computeTripMetrics(distVal, tipVal, gasVal, commRate, commName) {
+      const dist = Math.max(0, parseFloat(distVal) || 0);
+      const tip = Math.max(0, parseFloat(tipVal) || 0);
+      const gas = Math.max(0, parseFloat(gasVal) || 0);
+      const rate = Math.max(0, Number(commRate) || 0);
+
+      let baseFare = 0;
+      let tier1Km = 0;
+      let tier1Fare = 0;
+      let tier2Km = 0;
+      let tier2Fare = 0;
+      let rawFare = 0;
+
+      if (dist > 0) {
+        baseFare = FARE_MATRIX.BASE_FARE;
+        if (dist <= FARE_MATRIX.BASE_KM) {
+          rawFare = baseFare;
+        } else if (dist <= FARE_MATRIX.TIER1_MAX_KM) {
+          tier1Km = +(dist - FARE_MATRIX.BASE_KM).toFixed(2);
+          tier1Fare = +(tier1Km * FARE_MATRIX.TIER1_RATE).toFixed(2);
+          rawFare = +(baseFare + tier1Fare).toFixed(2);
+        } else {
+          tier1Km = +(FARE_MATRIX.TIER1_MAX_KM - FARE_MATRIX.BASE_KM).toFixed(2);
+          tier1Fare = +(tier1Km * FARE_MATRIX.TIER1_RATE).toFixed(2);
+          tier2Km = +(dist - FARE_MATRIX.TIER1_MAX_KM).toFixed(2);
+          tier2Fare = +(tier2Km * FARE_MATRIX.TIER2_RATE).toFixed(2);
+          rawFare = +(baseFare + tier1Fare + tier2Fare).toFixed(2);
+        }
+      }
+
+      const roundedGrossFare = dist > 0 ? Math.round(rawFare) : 0;
+      const commission = +(roundedGrossFare * rate).toFixed(2);
+      const netAppEarnings = +(roundedGrossFare - commission).toFixed(2);
+      const takeHomeProfit = +(netAppEarnings + tip - gas).toFixed(2);
+      const netPerKm = dist > 0 ? +(takeHomeProfit / dist).toFixed(2) : 0;
+
+      return {
+        dist,
+        baseFare,
+        tier1Km,
+        tier1Fare,
+        tier2Km,
+        tier2Fare,
+        rawFare,
+        roundedGrossFare,
+        commRate: rate,
+        commName,
+        commission,
+        netAppEarnings,
+        tip,
+        gas,
+        takeHomeProfit,
+        netPerKm
+      };
+    }
+
+    function recalculateAll() {
+      const distRaw = document.getElementById('distanceInput').value;
+      const tipRaw = document.getElementById('tipInput').value;
+      const isAutoGas = document.getElementById('autoGasCheckbox').checked;
+
+      const gasPrice = Math.max(0, parseFloat(document.getElementById('gasPriceInput').value) || 0);
+      const kmPerLiter = Math.max(0.1, parseFloat(document.getElementById('kmPerLiterInput').value) || 45);
+      const gasCostPerKm = gasPrice / kmPerLiter;
+
+      document.getElementById('gasPerKmLabel').textContent = `₱${gasCostPerKm.toFixed(2)} / km`;
+
+      if (isAutoGas) {
+        const distNum = Math.max(0, parseFloat(distRaw) || 0);
+        const estimatedGas = +(distNum * gasCostPerKm).toFixed(2);
+        document.getElementById('gasCostInput').value = distNum > 0 ? estimatedGas.toFixed(2) : '';
+      }
+
+      const gasRaw = document.getElementById('gasCostInput').value;
+      const tier = getSelectedTier();
+      const res = computeTripMetrics(distRaw, tipRaw, gasRaw, tier.rate, tier.name);
+      currentResult = res;
+
+      const pctLabel = Math.round(res.commRate * 100);
+      document.getElementById('collectAmountDisplay').textContent = formatPHP(res.roundedGrossFare);
+      document.getElementById('grossFareDisplay').textContent = formatPHP(res.roundedGrossFare);
+      document.getElementById('commissionLabelDisplay').textContent = `Commission (${pctLabel}% ${res.commName})`;
+      document.getElementById('commissionValueDisplay').textContent = `- ${formatPHP(res.commission)}`;
+      document.getElementById('netAppEarningsDisplay').textContent = formatPHP(res.netAppEarnings);
+
+      document.getElementById('takeHomeDisplay').textContent = formatPeso(res.takeHomeProfit);
+      document.getElementById('netPerKmDisplay').textContent =
+        res.dist > 0 ? `₱${res.netPerKm.toFixed(2)} net / km` : 'Ilagay ang distansya';
+
+      renderFormulaBreakdown(res);
+      renderSavedTrips();
+      renderHistoryView();
+    }
+
+    function renderFormulaBreakdown(res) {
+      const box = document.getElementById('formulaContent');
+      if (res.dist <= 0) {
+        box.innerHTML = `<div style="color:#64748B;">Maglagay ng distansya (km) upang makita ang computation.</div>`;
+        return;
+      }
+
+      const pct = Math.round(res.commRate * 100);
+      let html = `
+        <div class="formula-line">
+          <span>Base Fare (unang 2.0 km):</span>
+          <strong>₱${res.baseFare.toFixed(2)}</strong>
+        </div>
+      `;
+
+      if (res.tier1Km > 0) {
+        html += `
+          <div class="formula-line">
+            <span>Tier 1 (${res.tier1Km.toFixed(2)} km × ₱9.00/km):</span>
+            <strong>₱${res.tier1Fare.toFixed(2)}</strong>
+          </div>
+        `;
+      }
+
+      if (res.tier2Km > 0) {
+        html += `
+          <div class="formula-line">
+            <span>Tier 2 (${res.tier2Km.toFixed(2)} km × ₱15.00/km):</span>
+            <strong>₱${res.tier2Fare.toFixed(2)}</strong>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="formula-total-line">
+          <span>Raw Total → Rounded Fare:</span>
+          <span>₱${res.rawFare.toFixed(2)} → ₱${res.roundedGrossFare}.00</span>
+        </div>
+        <div class="formula-line">
+          <span>Commission (${pct}% ${res.commName}):</span>
+          <strong style="color:#DC2626;">-₱${res.commission.toFixed(2)}</strong>
+        </div>
+        <div class="formula-line">
+          <span>Gastos sa Gas:</span>
+          <strong style="color:#DC2626;">-₱${res.gas.toFixed(2)}</strong>
+        </div>
+      `;
+
+      if (res.tip > 0) {
+        html += `
+          <div class="formula-line">
+            <span>Customer Tip (100% sa driver):</span>
+            <strong style="color:#059669;">+₱${res.tip.toFixed(2)}</strong>
+          </div>
+        `;
+      }
+
+      box.innerHTML = html;
+    }
+
+    // =========================================================
+    // 4. INPUT CONTROLS & GAS SETTINGS PERSISTENCE
+    // =========================================================
+    function clearInputs() {
+      const distInput = document.getElementById('distanceInput');
+      distInput.value = '';
+      document.getElementById('tipInput').value = '';
+      document.getElementById('gasCostInput').value = '';
+      recalculateAll();
+      distInput.focus();
+    }
+
+    function toggleFormula() {
+      const content = document.getElementById('formulaContent');
+      const chevron = document.getElementById('formulaChevron');
+      const btn = document.getElementById('formulaToggleBtn');
+      const isHidden = content.classList.toggle('hidden');
+      chevron.classList.toggle('open', !isHidden);
+      btn.setAttribute('aria-expanded', String(!isHidden));
+    }
+
+    function handleAutoGasToggle() {
+      const isChecked = document.getElementById('autoGasCheckbox').checked;
+      document.getElementById('autoGasFields').classList.toggle('hidden', !isChecked);
+      document.getElementById('gasAutoTag').classList.toggle('hidden', !isChecked);
+      saveGasSettings();
+      recalculateAll();
+    }
+
+    function handleManualGasInput() {
+      const checkbox = document.getElementById('autoGasCheckbox');
+      if (checkbox.checked) {
+        checkbox.checked = false;
+        document.getElementById('autoGasFields').classList.add('hidden');
+        document.getElementById('gasAutoTag').classList.add('hidden');
+        saveGasSettings();
+      }
+      recalculateAll();
+    }
+
+    function saveGasSettings() {
+      const settings = {
+        autoGas: document.getElementById('autoGasCheckbox').checked,
+        gasPrice: document.getElementById('gasPriceInput').value,
+        kmPerLiter: document.getElementById('kmPerLiterInput').value
+      };
+      writeStorage(STORAGE_KEYS.GAS_SETTINGS, JSON.stringify(settings));
+    }
+
+    function loadGasSettings() {
+      const raw = readStorage(STORAGE_KEYS.GAS_SETTINGS);
+      if (!raw) return;
+      try {
+        const settings = JSON.parse(raw);
+        if (typeof settings.gasPrice !== 'undefined') {
+          document.getElementById('gasPriceInput').value = settings.gasPrice;
+        }
+        if (typeof settings.kmPerLiter !== 'undefined') {
+          document.getElementById('kmPerLiterInput').value = settings.kmPerLiter;
+        }
+        if (typeof settings.autoGas === 'boolean') {
+          document.getElementById('autoGasCheckbox').checked = settings.autoGas;
+          document.getElementById('autoGasFields').classList.toggle('hidden', !settings.autoGas);
+          document.getElementById('gasAutoTag').classList.toggle('hidden', !settings.autoGas);
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // 5. TRIP STORAGE & BIYAHE TODAY VIEW
+    // =========================================================
+    function getSavedTrips() {
+      const raw = readStorage(STORAGE_KEYS.TRIPS);
+      if (!raw) return [];
+      try {
+        const list = JSON.parse(raw);
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setSavedTrips(trips) {
+      writeStorage(STORAGE_KEYS.TRIPS, JSON.stringify(trips));
+    }
+
+    function saveTrip() {
+      if (!currentResult || currentResult.dist <= 0) {
+        showToast('Ilagay muna ang distansya ng biyahe (km).');
+        return;
+      }
+
+      const now = new Date();
+      const trips = getSavedTrips();
+      const timeStr = now.toLocaleTimeString('en-PH', {
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+
+      trips.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        dateKey: getLocalDateKey(now),
+        time: timeStr,
+        dist: currentResult.dist,
+        tip: currentResult.tip,
+        gas: currentResult.gas
+      });
+
+      setSavedTrips(trips);
+
+      const savedProfitText = formatPeso(currentResult.takeHomeProfit);
+      const savedDistText = currentResult.dist.toFixed(1);
+
+      // Reset inputs back to 0/blank and focus distance input for next entry
+      const distInput = document.getElementById('distanceInput');
+      distInput.value = '';
+      document.getElementById('tipInput').value = '';
+      document.getElementById('gasCostInput').value = '';
+      recalculateAll();
+      distInput.focus();
+
+      showToast(`Na-save: ${savedDistText} km • ${savedProfitText}`);
+    }
+
+    function deleteTrip(id) {
+      const filtered = getSavedTrips().filter(t => t.id !== id);
+      setSavedTrips(filtered);
+      recalculateAll();
+      showToast('Natanggal ang biyahe.');
+    }
+
+    function requestClearAll() {
+      const todayKey = getLocalDateKey(new Date());
+      const todayTrips = getSavedTrips().filter(t => (t.dateKey || todayKey) === todayKey);
+      if (todayTrips.length === 0) return;
+      document.getElementById('clearConfirmBox').classList.remove('hidden');
+    }
+
+    function cancelClearAll() {
+      document.getElementById('clearConfirmBox').classList.add('hidden');
+    }
+
+    function confirmClearAll() {
+      const todayKey = getLocalDateKey(new Date());
+      const remaining = getSavedTrips().filter(t => (t.dateKey || todayKey) !== todayKey);
+      setSavedTrips(remaining);
+      cancelClearAll();
+      recalculateAll();
+      showToast('Nabura na lahat ng biyahe ngayon.');
+    }
+
+    function renderSavedTrips() {
+      const allTrips = getSavedTrips();
+      const todayKey = getLocalDateKey(new Date());
+      const todayTrips = allTrips.filter(t => (t.dateKey || todayKey) === todayKey);
+      const tier = getSelectedTier();
+      const badge = document.getElementById('navTripBadge');
+
+      if (todayTrips.length > 0) {
+        badge.textContent = todayTrips.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      document.getElementById('tripCountText').textContent = `${todayTrips.length} ${todayTrips.length === 1 ? 'trip' : 'trips'}`;
+
+      let totalProfit = 0;
+      let totalKm = 0;
+      let totalGas = 0;
+      let totalTips = 0;
+
+      const computedList = todayTrips.map(item => {
+        const calc = computeTripMetrics(item.dist, item.tip, item.gas, tier.rate, tier.name);
+        totalProfit += calc.takeHomeProfit;
+        totalKm += calc.dist;
+        totalGas += calc.gas;
+        totalTips += calc.tip;
+        return { ...item, ...calc };
+      });
+
+      document.getElementById('sumTakeHome').textContent = formatPeso(totalProfit);
+      document.getElementById('sumDistance').textContent = `${totalKm.toFixed(1)} km`;
+      document.getElementById('sumGas').textContent = formatPeso(totalGas);
+      document.getElementById('sumTips').textContent = formatPeso(totalTips);
+
+      const container = document.getElementById('savedTripsList');
+      if (computedList.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-title">Wala pang naka-save na biyahe ngayon</div>
+            <div class="empty-sub">Pindutin ang <strong>"I-save sa Biyahe Today"</strong> sa Calculator para mag-record.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = computedList
+        .map((trip, index) => `
+          <div class="trip-item">
+            <div>
+              <div class="trip-meta-top">
+                <span class="trip-num-badge">#${computedList.length - index}</span>
+                <span class="trip-km">${trip.dist.toFixed(1)} km</span>
+                <span class="trip-time">• ${trip.time || ''}</span>
+              </div>
+              <div class="trip-meta-sub">
+                <span>Fare: <strong>₱${trip.roundedGrossFare}</strong></span>
+                <span>Comm: <strong style="color:#DC2626;">-₱${trip.commission.toFixed(2)}</strong></span>
+                <span>Tip: <strong style="color:#059669;">+₱${trip.tip.toFixed(0)}</strong></span>
+                <span>Gas: <strong>-₱${trip.gas.toFixed(2)}</strong></span>
+              </div>
+            </div>
+            <div class="trip-right">
+              <div class="trip-profit-box">
+                <span class="trip-profit-lbl">Take-Home</span>
+                <span class="trip-profit-val">${formatPeso(trip.takeHomeProfit)}</span>
+              </div>
+              <button type="button" class="btn-delete-trip" aria-label="Delete trip" data-trip-id="${trip.id}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `)
+        .join('');
+    }
+
+    // =========================================================
+    // 6. HISTORY VIEW (MONTHLY EARNINGS & DAILY BAR GRAPH)
+    // =========================================================
+    function changeHistoryMonth(delta) {
+      const nextDate = new Date(selectedHistoryYear, selectedHistoryMonth + delta, 1);
+      selectedHistoryYear = nextDate.getFullYear();
+      selectedHistoryMonth = nextDate.getMonth();
+      selectedDayKey = null;
+      renderHistoryView();
+    }
+
+    function selectHistoryDay(dayKey) {
+      selectedDayKey = dayKey;
+      renderHistoryView();
+    }
+
+    function renderHistoryView() {
+      const allTrips = getSavedTrips();
+      const tier = getSelectedTier();
+      const monthPrefix = `${selectedHistoryYear}-${String(selectedHistoryMonth + 1).padStart(2, '0')}`;
+      const daysInMonth = new Date(selectedHistoryYear, selectedHistoryMonth + 1, 0).getDate();
+
+      const monthDate = new Date(selectedHistoryYear, selectedHistoryMonth, 1);
+      document.getElementById('historyMonthLabel').textContent = monthDate.toLocaleDateString('en-PH', {
+        month: 'long',
+        year: 'numeric'
+      });
+
+      const dayMap = {};
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${monthPrefix}-${String(d).padStart(2, '0')}`;
+        dayMap[key] = {
+          dayNum: d,
+          dateKey: key,
+          tripsCount: 0,
+          profit: 0,
+          km: 0,
+          gas: 0,
+          tips: 0
+        };
+      }
+
+      let monthProfit = 0;
+      let monthKm = 0;
+      let monthGas = 0;
+      let monthTips = 0;
+      let monthTripsCount = 0;
+
+      allTrips.forEach(item => {
+        const key = item.dateKey || getLocalDateKey(new Date());
+        if (!key.startsWith(monthPrefix)) return;
+        const calc = computeTripMetrics(item.dist, item.tip, item.gas, tier.rate, tier.name);
+        monthProfit += calc.takeHomeProfit;
+        monthKm += calc.dist;
+        monthGas += calc.gas;
+        monthTips += calc.tip;
+        monthTripsCount += 1;
+
+        if (dayMap[key]) {
+          dayMap[key].tripsCount += 1;
+          dayMap[key].profit = +(dayMap[key].profit + calc.takeHomeProfit).toFixed(2);
+          dayMap[key].km = +(dayMap[key].km + calc.dist).toFixed(1);
+          dayMap[key].gas = +(dayMap[key].gas + calc.gas).toFixed(2);
+          dayMap[key].tips = +(dayMap[key].tips + calc.tip).toFixed(2);
+        }
+      });
+
+      document.getElementById('monthlyTotalProfit').textContent = formatPeso(monthProfit);
+      document.getElementById('monthlyMetaSummary').textContent =
+        `${monthTripsCount} ${monthTripsCount === 1 ? 'trip' : 'trips'} • ${monthKm.toFixed(1)} km`;
+      document.getElementById('monthlyTotalGas').textContent = formatPeso(monthGas);
+      document.getElementById('monthlyTotalTips').textContent = formatPeso(monthTips);
+
+      const daysArray = Object.values(dayMap);
+      const maxDayProfit = Math.max(1, ...daysArray.map(d => Math.max(0, d.profit)));
+
+      const chartEl = document.getElementById('dailyBarChart');
+      chartEl.innerHTML = daysArray.map(d => {
+        const pct = d.profit > 0 ? Math.max(8, Math.round((d.profit / maxDayProfit) * 100)) : 0;
+        const isSelected = selectedDayKey === d.dateKey;
+        const hasData = d.tripsCount > 0;
+        return `
+          <div class="bar-col ${isSelected ? 'selected' : ''} ${hasData ? 'has-data' : ''}" data-day-key="${d.dateKey}">
+            <div class="bar-track">
+              <div class="bar-fill" style="height:${pct}%;"></div>
+            </div>
+            <span class="bar-day-lbl">${d.dayNum}</span>
+          </div>
+        `;
+      }).join('');
+
+      const activeDays = daysArray.filter(d => d.tripsCount > 0);
+      document.getElementById('activeDaysCount').textContent =
+        `${activeDays.length} active ${activeDays.length === 1 ? 'day' : 'days'}`;
+
+      const detailEl = document.getElementById('selectedDayDetail');
+      const targetDay = selectedDayKey && dayMap[selectedDayKey] ? dayMap[selectedDayKey] : null;
+      if (!targetDay) {
+        detailEl.innerHTML = `<span>Pumili ng araw sa graph para makita ang detalye.</span>`;
+      } else {
+        detailEl.innerHTML = `
+          <div>
+            <strong>${monthDate.toLocaleDateString('en-PH', { month: 'short' })} ${targetDay.dayNum}</strong>
+            <div style="font-size:11px;color:#475569;">${targetDay.tripsCount} trips • ${targetDay.km.toFixed(1)} km • Tip ${formatPeso(targetDay.tips)} • Gas ${formatPeso(targetDay.gas)}</div>
+          </div>
+          <strong style="font-size:14px;color:#0B1E46;">${formatPeso(targetDay.profit)}</strong>
+        `;
+      }
+
+      const listEl = document.getElementById('dailyBreakdownList');
+      if (activeDays.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-title">Wala pang biyahe sa buwang ito</div>
+            <div class="empty-sub">Mag-save ng biyahe sa Calculator para makita ang per-day graph at monthly total.</div>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = activeDays
+        .slice()
+        .reverse()
+        .map(d => `
+          <div class="day-row-item ${selectedDayKey === d.dateKey ? 'selected-row' : ''}" data-day-key="${d.dateKey}">
+            <div>
+              <div class="day-row-title">${monthDate.toLocaleDateString('en-PH', { month: 'short' })} ${d.dayNum}, ${selectedHistoryYear}</div>
+              <div class="day-row-sub">${d.tripsCount} ${d.tripsCount === 1 ? 'trip' : 'trips'} • ${d.km.toFixed(1)} km • Gas ${formatPeso(d.gas)}</div>
+            </div>
+            <div class="day-row-profit">${formatPeso(d.profit)}</div>
+          </div>
+        `)
+        .join('');
+    }
+
+    // =========================================================
+    // 7. VIEW SWITCHING & TOAST
+    // =========================================================
+    function switchView(view) {
+      const calcView = document.getElementById('calcView');
+      const logView = document.getElementById('logView');
+      const historyView = document.getElementById('historyView');
+
+      const navCalc = document.getElementById('navCalcBtn');
+      const navLog = document.getElementById('navLogBtn');
+      const navHistory = document.getElementById('navHistoryBtn');
+
+      calcView.classList.add('hidden');
+      logView.classList.add('hidden');
+      historyView.classList.add('hidden');
+
+      navCalc.classList.remove('active');
+      navLog.classList.remove('active');
+      navHistory.classList.remove('active');
+
+      if (view === 'calc') {
+        calcView.classList.remove('hidden');
+        navCalc.classList.add('active');
+      } else if (view === 'log') {
+        logView.classList.remove('hidden');
+        navLog.classList.add('active');
+        renderSavedTrips();
+      } else {
+        historyView.classList.remove('hidden');
+        navHistory.classList.add('active');
+        renderHistoryView();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toastBanner');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    // =========================================================
+    // 8. PHONE BACK BUTTON EXIT CONFIRMATION & INITIALIZATION
+    // =========================================================
+    function setupBackButtonExitConfirmation() {
+      const modal = document.getElementById('exitConfirmModal');
+      const stayBtn = document.getElementById('exitStayBtn');
+      const confirmBtn = document.getElementById('exitConfirmBtn');
+
+      try {
+        window.history.replaceState({ jrCalcGuard: true }, '', window.location.href);
+        window.history.pushState({ jrCalcGuard: true }, '', window.location.href);
+      } catch (e) {}
+
+      window.addEventListener('popstate', () => {
+        if (isExitConfirmed) return;
+        modal.classList.remove('hidden');
+        try {
+          window.history.pushState({ jrCalcGuard: true }, '', window.location.href);
+        } catch (e) {}
+      });
+
+      stayBtn.addEventListener('click', () => {
+        modal.classList.add('hidden');
+      });
+
+      confirmBtn.addEventListener('click', () => {
+        isExitConfirmed = true;
+        modal.classList.add('hidden');
+        if (window.Android && typeof window.Android.exitApp === 'function') {
+          window.Android.exitApp();
+          return;
+        }
+        try {
+          window.close();
+        } catch (e) {}
+        try {
+          window.history.go(-2);
+        } catch (e) {}
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('en-PH', {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', clearInputs);
+      document.getElementById('distanceInput').addEventListener('input', recalculateAll);
+      document.getElementById('commissionSelect').addEventListener('change', recalculateAll);
+      document.getElementById('formulaToggleBtn').addEventListener('click', toggleFormula);
+      document.getElementById('autoGasCheckbox').addEventListener('change', handleAutoGasToggle);
+      document.getElementById('gasPriceInput').addEventListener('input', () => { saveGasSettings(); recalculateAll(); });
+      document.getElementById('kmPerLiterInput').addEventListener('input', () => { saveGasSettings(); recalculateAll(); });
+      document.getElementById('tipInput').addEventListener('input', recalculateAll);
+      document.getElementById('gasCostInput').addEventListener('input', handleManualGasInput);
+      document.getElementById('saveTripBtn').addEventListener('click', saveTrip);
+
+      document.getElementById('clearAllBtn').addEventListener('click', requestClearAll);
+      document.getElementById('cancelClearBtn').addEventListener('click', cancelClearAll);
+      document.getElementById('confirmClearBtn').addEventListener('click', confirmClearAll);
+
+      document.getElementById('savedTripsList').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.btn-delete-trip');
+        if (delBtn) {
+          const tripId = Number(delBtn.getAttribute('data-trip-id'));
+          if (tripId) deleteTrip(tripId);
+        }
+      });
+
+      document.getElementById('prevMonthBtn').addEventListener('click', () => changeHistoryMonth(-1));
+      document.getElementById('nextMonthBtn').addEventListener('click', () => changeHistoryMonth(1));
+
+      document.getElementById('dailyBarChart').addEventListener('click', (e) => {
+        const barCol = e.target.closest('.bar-col');
+        if (barCol) {
+          const dayKey = barCol.getAttribute('data-day-key');
+          if (dayKey) selectHistoryDay(dayKey);
+        }
+      });
+
+      document.getElementById('dailyBreakdownList').addEventListener('click', (e) => {
+        const rowItem = e.target.closest('.day-row-item');
+        if (rowItem) {
+          const dayKey = rowItem.getAttribute('data-day-key');
+          if (dayKey) selectHistoryDay(dayKey);
+        }
+      });
+
+      document.getElementById('navCalcBtn').addEventListener('click', () => switchView('calc'));
+      document.getElementById('navLogBtn').addEventListener('click', () => switchView('log'));
+      document.getElementById('navHistoryBtn').addEventListener('click', () => switchView('history'));
+
+      setupBackButtonExitConfirmation();
+      loadGasSettings();
+      recalculateAll();
+    });
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((error) => {
+          console.error("Service worker registration failed:", error);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
